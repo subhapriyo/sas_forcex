@@ -12,6 +12,11 @@ for app data the Desk fetches again after boot.
     <img> by its URL (LOGO_URL_SWAPS), an inline <svg> by its look (INLINE_LOGOS).
     Only on sites that want them (logos_enabled): the 'Use ForceX app logos' option,
     or always where SAS Fortuna is installed. Elsewhere every upstream logo stays.
+  * Desk icons for apps that ship none — an installed app with a workspace but no
+    `add_to_apps_screen` hook (India Payroll's is commented out upstream) never shows on
+    the apps screen. DESK_APPS gives such an app a tile that opens its workspace, for
+    users who may open that workspace. Shown whatever the logo option; the ForceX icon on
+    the tile still follows it.
   * ForceX Theme icon — who sees the ForceX Theme tile on the apps screen
     (theme_icon_visible: Administrator always; System Managers while the option is on).
   * Brand settings — a few site settings put "Frappe" / "ERPNext" in front of people
@@ -51,6 +56,7 @@ APP_LOGOS: dict[str, str] = {
 	"erpnext": FORCEX_ERP_LOGO,
 	"hrms": f"{_IMAGES}/forcex-hr-logo.svg",
 	"india_compliance": f"{_IMAGES}/forcex-india-compliance-logo.svg",
+	"india_payroll": f"{_IMAGES}/forcex-india-payroll-logo.svg",  # ships no logo of its own
 	"frappe": f"{_IMAGES}/forcex-framework-logo.svg",
 	"helpdesk": f"{_IMAGES}/forcex-helpdesk-logo.svg",
 }
@@ -61,6 +67,7 @@ UPSTREAM_LOGOS: dict[str, tuple[str, ...]] = {
 	"erpnext": ("/assets/erpnext/images/erpnext-logo.svg", "/assets/erpnext/images/erpnext-favicon.svg"),
 	"hrms": ("/assets/hrms/images/frappe-hr-logo.svg",),
 	"india_compliance": ("/assets/india_compliance/images/india-compliance.svg",),
+	"india_payroll": (),  # no upstream logo file to swap; its boot entry has none
 	"frappe": ("/assets/frappe/images/frappe-framework-logo.svg",),
 	"helpdesk": ("/assets/helpdesk/desk/favicon.svg",),
 }
@@ -156,6 +163,52 @@ def brand_app_data(app_data) -> list[dict]:
 			app = {**app, "app_logo_url": [logo] * len(current) if isinstance(current, list) else logo}
 		out.append(app)
 	return out
+
+
+# ------------------------------------------------------------------------- Desk icons for apps that ship none
+@dataclass(frozen=True)
+class DeskApp:
+	"""An installed app that ships a Desk workspace but no apps-screen icon of its own."""
+
+	workspace: str  # the workspace the tile opens (its name, as in frappe.boot)
+	sequence_id: int  # place on the apps screen; lower first (Frappe HR is 2, Framework 1000)
+
+
+# app_name → its tile. The app must be installed for anything to show.
+DESK_APPS: dict[str, DeskApp] = {
+	"india_payroll": DeskApp(workspace="India Payroll", sequence_id=3),  # right after Frappe HR
+}
+
+
+def workspace_route(workspace: str) -> str:
+	"""The Desk URL of a workspace: 'India Payroll' → '/desk/india-payroll' (Frappe's slug)."""
+	return "/desk/" + re.sub(r"\s+", "-", workspace.strip().lower())
+
+
+def desk_app_entries(app_data, allowed_workspaces) -> dict[str, dict]:
+	"""The apps-screen fields to add, per app in DESK_APPS that is installed (the boot lists
+	only installed apps), is not on the apps screen yet (so an app that adds its own icon
+	later wins), and whose workspace this user may open (`frappe.boot.allowed_workspaces`,
+	as dicts with a name or as plain names)."""
+	allowed = {w.get("name") if isinstance(w, dict) else w for w in allowed_workspaces or []}
+	entries = {}
+	for app in app_data or []:
+		spec = DESK_APPS.get(app.get("app_name"))
+		if spec and not app.get("on_apps_screen") and spec.workspace in allowed:
+			entries[app["app_name"]] = {
+				"on_apps_screen": True,
+				"app_route": workspace_route(spec.workspace),
+				"sequence_id": spec.sequence_id,
+			}
+	return entries
+
+
+def show_desk_apps(app_data, entries: dict[str, dict]) -> list[dict]:
+	"""A copy of app_data with `entries` (from desk_app_entries) merged in. Input untouched."""
+	return [
+		{**app, **entries[app.get("app_name")]} if app.get("app_name") in entries else app
+		for app in app_data or []
+	]
 
 
 # ------------------------------------------------------------------------- brand settings

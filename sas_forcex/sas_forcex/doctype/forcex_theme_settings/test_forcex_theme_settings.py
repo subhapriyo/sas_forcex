@@ -158,6 +158,15 @@ class TestForceXThemeSettings(IntegrationTestCase):
 			self.assertNotIn("/assets/sas_forcex/images/forcex-", str(a.get("app_logo_url")), a["app_name"])
 		self.assertEqual(boot.forcex_brand, theme_engine.brand_config(logos=False))
 
+	def test_india_payroll_gets_a_desk_icon_when_installed(self):
+		# India Payroll ships no add_to_apps_screen hook; sas_forcex adds its tile
+		if "india_payroll" not in frappe.get_installed_apps():
+			self.skipTest("India Payroll is not installed on this site")
+		apps = {a["app_name"]: a for a in self._desk_boot().app_data}
+		self.assertTrue(apps["india_payroll"]["on_apps_screen"])
+		self.assertEqual(apps["india_payroll"]["app_route"], "/desk/india-payroll")
+		self.assertEqual(apps["india_payroll"]["app_title"], "India Payroll")
+
 	def test_theme_settings_icon_is_on_the_apps_screen_for_admins(self):
 		apps = {a["app_name"]: a for a in self._desk_boot().app_data}
 		self.assertTrue(apps["sas_forcex"]["on_apps_screen"])

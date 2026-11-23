@@ -513,5 +513,44 @@ class TestValidateValue(unittest.TestCase):
 		self.assertIn("Background image", errors[0])
 
 
+# --------------------------------------------------------------------- v16 dock (icon rail)
+def _declarations(css: str, selector: str) -> dict[str, str]:
+	"""The custom properties set by the rule whose selector list includes `selector`."""
+	css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)  # comments would stick to the selector
+	for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+		if selector in [s.strip() for s in selectors.split(",")]:
+			return dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;]+);", body))
+	return {}
+
+
+class TestDockRail(unittest.TestCase):
+	"""Regression (sil-dev): Frappe v16's pinned dock -- the icon rail left of the sidebar --
+	is a sibling of .body-sidebar, so it missed the sidebar's ink remap and its search, bell
+	and module glyphs drew in Frappe's near-black grey on the ForceX navy (only visible on
+	hover, over a light grey fill). frappe's dock.scss resolves --dock-ink* on :root, so
+	those tokens must be overridden on the dock itself, not just the --ink-gray-* they read."""
+
+	def setUp(self):
+		self.vars = _declarations(HARBOUR_CSS.read_text(encoding="utf-8"), "html.fxh-on .dock")
+
+	def test_dock_sits_on_the_sidebar_surface(self):
+		self.assertEqual(self.vars.get("--dock-bg"), "var(--fxh-sidebar-bg)")
+
+	def test_dock_glyphs_use_the_sidebar_ink(self):
+		expected = {
+			"--dock-ink": "var(--fxh-sidebar-muted)",  # idle module tiles
+			"--dock-ink-hover": "var(--fxh-sidebar-text)",
+			"--dock-ink-active": "var(--fxh-sidebar-active-text)",
+			"--ink-gray-8": "var(--fxh-sidebar-text)",  # search / bell / Flow utilities
+		}
+		for name, value in expected.items():
+			self.assertEqual(self.vars.get(name), value, name)
+
+	def test_dock_hover_and_active_fills_stay_dark(self):
+		for name in ("--surface-gray-2", "--surface-gray-3"):
+			self.assertEqual(self.vars.get(name), "var(--fxh-sidebar-hover)", name)
+		self.assertEqual(self.vars.get("--surface-elevation-3"), "var(--fxh-sidebar-active-bg)")
+
+
 if __name__ == "__main__":
 	unittest.main()

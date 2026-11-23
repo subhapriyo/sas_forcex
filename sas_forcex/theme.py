@@ -73,9 +73,31 @@ def logos_on() -> bool:
 		return False
 
 
+def _allowed_workspaces(bootinfo):
+	"""The workspaces the session user may open, as Frappe decides it (DeskViews.allowed_workspaces).
+	Frappe adds them to the boot only after the extend_bootinfo hooks, so ask the same
+	question here -- and only when an app in DESK_APPS is waiting for a tile, so other
+	boots pay nothing."""
+	apps = bootinfo.get("app_data") or []
+	if not any(a.get("app_name") in engine.DESK_APPS and not a.get("on_apps_screen") for a in apps):
+		return []
+	if bootinfo.get("allowed_workspaces") is not None:
+		return bootinfo.allowed_workspaces
+	from frappe.desk.desktop import get_workspaces
+
+	return get_workspaces()["pages"]
+
+
 def _brand_boot(bootinfo, config):
 	"""ForceX logos and menus. Logged and skipped on error, like the theme itself."""
 	try:
+		# Desk icons for installed apps that ship none (India Payroll), whatever the logo
+		# option. The browser gets the entries too, for app data re-fetched after boot.
+		desk_apps = engine.desk_app_entries(bootinfo.get("app_data"), _allowed_workspaces(bootinfo))
+		bootinfo.forcex_desk_apps = desk_apps
+		if desk_apps:
+			bootinfo.app_data = engine.show_desk_apps(bootinfo.app_data, desk_apps)
+
 		# Logos are the brand, not the theme: they follow their own option, not 'enabled'.
 		# The browser gets the maps too (empty when logos are off), for app data the Desk
 		# re-fetches after boot and for upstream logos drawn inside pages.

@@ -128,15 +128,20 @@
 	}
 
 	// ------------------------------------------------------------------ brand: app logos
-	// Mirrors sas_forcex/forcex_theme/branding.py → brand_app_data. The server already
-	// swapped the logos in the boot; this repeats it for app data the Desk fetches again
-	// later (workspace.js assigns a fresh frappe.boot.app_data after a workspace edit).
+	// Mirrors sas_forcex/forcex_theme/branding.py → show_desk_apps + brand_app_data. The
+	// server already did both in the boot; this repeats them for app data the Desk fetches
+	// again later (workspace.js assigns a fresh frappe.boot.app_data after a workspace edit).
 
-	/** A copy of app_data with ForceX logos; a [light, dark] pair is replaced as a pair. */
-	function brandAppData(appData, logos) {
+	/** A copy of app_data with Desk tiles for apps that ship none (deskApps, already
+	 *  permission-checked by the server) and ForceX logos; a [light, dark] pair is replaced
+	 *  as a pair. An app already on the apps screen keeps its own route. */
+	function brandAppData(appData, logos, deskApps = {}) {
 		if (!Array.isArray(appData)) return appData;
 		return appData.map((app) => {
-			const logo = app && logos[app.app_name];
+			if (!app) return app;
+			const tile = deskApps[app.app_name];
+			if (tile && !app.on_apps_screen) app = { ...app, ...tile };
+			const logo = logos[app.app_name];
 			if (!logo) return app;
 			const current = app.app_logo_url;
 			return { ...app, app_logo_url: Array.isArray(current) ? current.map(() => logo) : logo };
@@ -144,18 +149,19 @@
 	}
 
 	/** Brand frappe.boot.app_data now, and every time something assigns a new one. */
-	function applyBrand(brand) {
-		const logos = brand && brand.app_logos;
+	function applyBrand(brand, deskApps) {
+		const logos = (brand && brand.app_logos) || null;
+		deskApps = deskApps || {};
 		const boot = window.frappe && frappe.boot;
-		if (!logos || !boot) return false;
+		if (!boot || (!logos && !Object.keys(deskApps).length)) return false;
 		try {
-			let current = brandAppData(boot.app_data, logos);
+			let current = brandAppData(boot.app_data, logos || {}, deskApps);
 			Object.defineProperty(boot, "app_data", {
 				configurable: true,
 				enumerable: true,
 				get: () => current,
 				set: (value) => {
-					current = brandAppData(value, logos);
+					current = brandAppData(value, logos || {}, deskApps);
 				},
 			});
 			return true;
@@ -170,6 +176,6 @@
 	window.forcex.brand = { apply: applyBrand, brandAppData };
 
 	const boot = window.frappe && frappe.boot;
-	applyBrand(boot && boot.forcex_brand);
+	applyBrand(boot && boot.forcex_brand, boot && boot.forcex_desk_apps);
 	apply(boot && boot.forcex_theme);
 })();

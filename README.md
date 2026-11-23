@@ -59,9 +59,13 @@ Form buttons: **Clear Cache**, **Export**, **Import**, **Actions → Reset to Fo
 
 ### Branding
 
+- **Desk icons for apps that ship none** — India Payroll has a workspace but no apps-screen
+  icon of its own. Where it is installed, sas_forcex adds an **India Payroll** tile that opens
+  that workspace, for users who may see it (any site, whatever the logo option). Add more in
+  `DESK_APPS` in `forcex_theme/branding.py`.
 - **ForceX app logos** — the upstream apps used on our sites get a ForceX logo in one
   family (100x100 tile, white glyph, ForceX accent; files in `public/images/`): ERP, HR,
-  India Compliance, Framework and Helpdesk, plus ForceX Desk for the "Desk" entry in
+  India Compliance, India Payroll, Framework and Helpdesk, plus ForceX Desk for the "Desk" entry in
   Helpdesk's Apps menu. They show on the apps screen, in the app
   switcher and on the dock; pages that draw an upstream logo themselves (e.g. the HR
   Roster) get it swapped in the browser. The ERP mark is also the Desk splash and website

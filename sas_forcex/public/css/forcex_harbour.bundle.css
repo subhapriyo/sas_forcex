@@ -291,7 +291,29 @@ html.fxh-on .body-sidebar {
 	--surface-gray-2: var(--fxh-sidebar-hover);
 	--surface-gray-3: var(--fxh-sidebar-hover);
 }
+/* The v16 dock: the icon rail left of the sidebar (frappe.ui.Dock, pinned or floating).
+   It is a sibling of .body-sidebar, so it needs the same remap or its glyphs draw in
+   Frappe's near-black grey on the navy. dock.scss resolves --dock-ink* on :root, so
+   those are set here directly; --ink-gray-8 is what the search / bell / Flow buttons read. */
+html.fxh-on .dock {
+	background: var(--fxh-sidebar-bg);
+	color: var(--fxh-sidebar-text);
+	--dock-bg: var(--fxh-sidebar-bg);
+	--dock-ink: var(--fxh-sidebar-muted);
+	--dock-ink-hover: var(--fxh-sidebar-text);
+	--dock-ink-active: var(--fxh-sidebar-active-text);
+	--ink-gray-9: var(--fxh-sidebar-text);
+	--ink-gray-8: var(--fxh-sidebar-text);
+	--ink-gray-7: var(--fxh-sidebar-text);
+	--text-color: var(--fxh-sidebar-text);
+	--text-muted: var(--fxh-sidebar-muted);
+	/* hover fill, and the active tile / open utility, stay on the navy */
+	--surface-gray-2: var(--fxh-sidebar-hover);
+	--surface-gray-3: var(--fxh-sidebar-hover);
+	--surface-elevation-3: var(--fxh-sidebar-active-bg);
+}
 /* Menus opened from the sidebar sit on the normal surface: give them the page tokens back */
+html.fxh-on .dock .dropdown-menu,
 html.fxh-on .body-sidebar .dropdown-menu {
 	--ink-gray-9: var(--fxh-text-color);
 	--ink-gray-8: var(--fxh-text-color);

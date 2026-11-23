@@ -180,6 +180,40 @@ test("a light/dark logo pair is swapped as a pair", () => {
   assert.equal(frappe.boot.app_data[0].app_logo_url.join(","), `${FORCEX_ERP},${FORCEX_ERP}`);
 });
 
+/* ---------- Desk icons for apps that ship none (India Payroll) --------------------- */
+const IP_ENTRY = { on_apps_screen: true, app_route: "/desk/india-payroll", sequence_id: 3 };
+const ipApp = () => [{ app_name: "india_payroll", app_logo_url: null, app_route: "", on_apps_screen: false }];
+
+test("India Payroll gets its Desk icon on load", () => {
+  const { frappe } = load(ON(), { boot: { forcex_desk_apps: { india_payroll: IP_ENTRY }, app_data: ipApp() } });
+  assert.equal(frappe.boot.app_data[0].on_apps_screen, true);
+  assert.equal(frappe.boot.app_data[0].app_route, "/desk/india-payroll");
+});
+
+test("the Desk icon survives app data fetched again later", () => {
+  const { frappe } = load(ON(), { boot: { forcex_desk_apps: { india_payroll: IP_ENTRY }, app_data: [] } });
+  frappe.boot.app_data = ipApp();
+  assert.equal(frappe.boot.app_data[0].on_apps_screen, true);
+});
+
+test("Desk icon and ForceX logo are applied together", () => {
+  const IP_LOGO = "/assets/sas_forcex/images/forcex-india-payroll-logo.svg";
+  const boot = {
+    forcex_brand: { app_logos: { india_payroll: IP_LOGO } },
+    forcex_desk_apps: { india_payroll: IP_ENTRY },
+    app_data: ipApp(),
+  };
+  const { frappe } = load(ON(), { boot });
+  assert.equal(frappe.boot.app_data[0].app_logo_url, IP_LOGO);
+  assert.equal(frappe.boot.app_data[0].on_apps_screen, true);
+});
+
+test("an app already on the apps screen keeps its own route", () => {
+  const own = [{ app_name: "india_payroll", app_route: "/india_payroll", on_apps_screen: true }];
+  const { frappe } = load(ON(), { boot: { forcex_desk_apps: { india_payroll: IP_ENTRY }, app_data: own } });
+  assert.equal(frappe.boot.app_data[0].app_route, "/india_payroll");
+});
+
 /* ---------- About / Support on the desktop avatar menu ------------------------------ */
 const AVATAR_MENU = [{ label: "Edit Profile" }, { label: "About" }, { label: "Frappe Support" }, { label: "Logout" }];
 const labels = (opts) => opts.options.map((o) => o.label).join(",");

@@ -41,6 +41,63 @@ def app(name, logo, **extra):
 
 
 # ------------------------------------------------------------------------- app logos
+class TestDeskApps(unittest.TestCase):
+	"""Installed apps that ship a workspace but no apps-screen icon (India Payroll's
+	add_to_apps_screen hook is commented out upstream) get a Desk icon from sas_forcex."""
+
+	ALLOWED = ({"name": "India Payroll"}, {"name": "HR Setup"})
+
+	def ip(self, **extra):
+		return {"app_name": "india_payroll", "app_title": "India Payroll", "app_logo_url": None,
+				"app_route": "", "on_apps_screen": False, "sequence_id": 100, **extra}  # fmt: skip
+
+	def test_india_payroll_opens_its_workspace(self):
+		self.assertEqual(br.DESK_APPS["india_payroll"].workspace, "India Payroll")
+		self.assertEqual(br.workspace_route("India Payroll"), "/desk/india-payroll")
+
+	def test_installed_app_with_an_allowed_workspace_gets_an_icon(self):
+		entries = br.desk_app_entries([self.ip()], self.ALLOWED)
+		self.assertEqual(
+			entries["india_payroll"],
+			{"on_apps_screen": True, "app_route": "/desk/india-payroll", "sequence_id": 3},
+		)
+
+	def test_allowed_workspaces_may_be_plain_names(self):
+		self.assertIn("india_payroll", br.desk_app_entries([self.ip()], ["India Payroll"]))
+
+	def test_nothing_is_added_when_the_app_is_not_installed(self):
+		# the boot only lists installed apps, so no entry means not installed
+		self.assertEqual(br.desk_app_entries([app("erpnext", "/e.svg")], self.ALLOWED), {})
+
+	def test_nothing_is_added_when_the_user_may_not_open_the_workspace(self):
+		self.assertEqual(br.desk_app_entries([self.ip()], [{"name": "HR Setup"}]), {})
+		self.assertEqual(br.desk_app_entries([self.ip()], None), {})
+
+	def test_an_app_that_adds_its_own_icon_later_is_left_alone(self):
+		upstream = self.ip(on_apps_screen=True, app_route="/india_payroll")
+		self.assertEqual(br.desk_app_entries([upstream], self.ALLOWED), {})
+
+	def test_show_desk_apps_merges_without_touching_the_input(self):
+		data = [self.ip(), app("erpnext", "/e.svg")]
+		entries = br.desk_app_entries(data, self.ALLOWED)
+		out = br.show_desk_apps(data, entries)
+		self.assertTrue(out[0]["on_apps_screen"])
+		self.assertEqual(out[0]["app_route"], "/desk/india-payroll")
+		self.assertEqual(out[1], data[1])
+		self.assertFalse(data[0]["on_apps_screen"], "input must not be modified")
+
+	def test_the_tile_keeps_the_apps_own_name(self):
+		# the tile reads "India Payroll", not a ForceX name
+		data = [self.ip()]
+		out = br.show_desk_apps(data, br.desk_app_entries(data, self.ALLOWED))
+		self.assertEqual(out[0]["app_title"], "India Payroll")
+		self.assertNotIn("app_title", br.desk_app_entries(data, self.ALLOWED)["india_payroll"])
+
+	def test_every_desk_app_has_a_forcex_logo(self):
+		for name in br.DESK_APPS:
+			self.assertIn(name, br.APP_LOGOS, name)
+
+
 class TestAppLogos(unittest.TestCase):
 	def test_erpnext_gets_the_forcex_erp_logo(self):
 		out = br.brand_app_data([app("erpnext", ERPNEXT_LOGO)])
@@ -55,7 +112,9 @@ class TestAppLogos(unittest.TestCase):
 	def test_exactly_the_apps_of_the_forcex_sites_are_rebranded(self):
 		# the upstream apps with a Desk icon on sil-dev and fleeto (Telephony has none;
 		# ForceX's own apps keep their logos)
-		self.assertEqual(set(br.APP_LOGOS), {"erpnext", "hrms", "india_compliance", "frappe", "helpdesk"})
+		self.assertEqual(
+			set(br.APP_LOGOS), {"erpnext", "hrms", "india_compliance", "india_payroll", "frappe", "helpdesk"}
+		)
 		self.assertEqual(set(br.UPSTREAM_LOGOS), set(br.APP_LOGOS))
 
 	def test_no_unused_logo_files_are_shipped(self):
@@ -73,6 +132,11 @@ class TestAppLogos(unittest.TestCase):
 	def test_extra_swaps_point_only_at_forcex_icons(self):
 		for upstream, logo in br.EXTRA_LOGO_SWAPS.items():
 			self.assertTrue(logo.startswith("/assets/sas_forcex/images/forcex-"), upstream)
+
+	def test_an_app_without_any_logo_gets_its_forcex_logo(self):
+		# India Payroll ships no logo (app_logo_url is None in the boot)
+		out = br.brand_app_data([app("india_payroll", None)])
+		self.assertEqual(out[0]["app_logo_url"], br.APP_LOGOS["india_payroll"])
 
 	def test_apps_without_a_forcex_logo_keep_their_own(self):
 		# our own apps (e.g. SAS Fortuna) and apps not on our sites (e.g. CRM) are left alone
