@@ -71,6 +71,7 @@
   "hide_help",
   "hide_about",
   "hide_support",
+  "hide_flow",
   "hide_search_for_roles",
   "buttons_tab",
   "primary_btn_section",
@@ -557,6 +558,13 @@
    "label": "Hide Support",
    "default": "1",
    "description": "Removes the upstream support-site link from the same two menus."
+  },
+  {
+   "fieldname": "hide_flow",
+   "fieldtype": "Check",
+   "label": "Hide Flow",
+   "default": "1",
+   "description": "Hides Frappe's Flow AI chat: the sidebar button, Ctrl+I panel, /flow page and its API. Frappe has no setting of its own for this."
   },
   {
    "fieldname": "hide_search_for_roles",

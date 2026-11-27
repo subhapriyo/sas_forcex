@@ -277,7 +277,7 @@ web_include_js = ["forcex_rebrand.bundle.js"]
 # Logic: sas_forcex/theme_engine.py (pure, unit-tested) · Frappe glue: sas_forcex/theme.py
 # Desk gets the theme in frappe.boot.forcex_theme (also switches search off per role);
 # website/login pages get an inline <style> + <script> in <head>.
-extend_bootinfo = ["sas_forcex.theme.extend_bootinfo"]
+extend_bootinfo = ["sas_forcex.theme.extend_bootinfo", "sas_forcex.flow_switch.extend_bootinfo"]
 update_website_context = ["sas_forcex.theme.update_website_context"]
 # Fresh sites start with the ForceX palette prefilled (existing sites: patch v16_0).
 after_install = "sas_forcex.theme.after_install"
@@ -291,7 +291,7 @@ after_install = "sas_forcex.theme.after_install"
 
 # HRMS's standalone pages (/hr/roster, /hrms) bring their own HTML and load none of the
 # includes above, so the rebrand script is added to them on the way out.
-after_request = ["sas_forcex.theme.after_request"]
+after_request = ["sas_forcex.theme.after_request", "sas_forcex.flow_switch.after_request"]
 
 # ForceX Theme Settings as an icon on the Desk apps screen, for System Managers only.
 # sequence_id 900 keeps it after the business apps and before Framework (1000).
@@ -305,3 +305,7 @@ add_to_apps_screen = [
 		"sequence_id": 900,
 	}
 ]
+
+# ---- Frappe Flow off-switch (ForceX Theme Settings -> Hide Flow) ----------------
+# Frappe v16.60+ has no setting for its Flow AI chat; flow_switch.py closes its doors.
+before_request = ["sas_forcex.flow_switch.before_request"]
